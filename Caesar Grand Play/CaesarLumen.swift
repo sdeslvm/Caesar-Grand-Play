@@ -16,7 +16,7 @@ struct CaesarEntryScreen: View {
             case .progressing(let percent):
                 CaesarProgressIndicator(value: percent)
             case .failure(let err):
-                CaesarErrorIndicator(err: err)
+                CaesarErrorIndicator(err: err)  // err теперь String
             case .noConnection:
                 CaesarOfflineIndicator()
             default:
@@ -38,7 +38,7 @@ private struct CaesarProgressIndicator: View {
 }
 
 private struct CaesarErrorIndicator: View {
-    let err: String
+    let err: String  // было Error, стало String
     var body: some View {
         Text("Ошибка: \(err)").foregroundColor(.red)
     }
@@ -49,3 +49,4 @@ private struct CaesarOfflineIndicator: View {
         Text("Нет соединения").foregroundColor(.gray)
     }
 }
+

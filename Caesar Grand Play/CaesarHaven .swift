@@ -22,7 +22,7 @@ protocol ProgressMonitoring {
 final class CaesarWebLoader: NSObject, ObservableObject, WebLoadable, ProgressMonitoring {
     // MARK: - Свойства
 
-    @Published var state: CaesarWebStatus = .standby
+  @Published var state: CaesarWebStatus = .standby
 
     let resource: URL
     private var cancellables = Set<AnyCancellable>()
@@ -51,7 +51,7 @@ final class CaesarWebLoader: NSObject, ObservableObject, WebLoadable, ProgressMo
         case (true, .noConnection):
             triggerLoad()
         case (false, _):
-            state = .noConnection
+            publish(.noConnection)
         default:
             break
         }
@@ -64,7 +64,7 @@ final class CaesarWebLoader: NSObject, ObservableObject, WebLoadable, ProgressMo
         guard let webView = webViewProvider?() else { return }
 
         let request = URLRequest(url: resource, timeoutInterval: 12)
-        state = .progressing(progress: 0)
+        publish(.progressing(progress: 0))
 
         webView.navigationDelegate = self
         webView.load(request)
@@ -79,7 +79,8 @@ final class CaesarWebLoader: NSObject, ObservableObject, WebLoadable, ProgressMo
             .removeDuplicates()
             .sink { [weak self] progress in
                 guard let self else { return }
-                self.state = progress < 1.0 ? .progressing(progress: progress) : .finished
+                let newState: CaesarWebStatus = progress < 1.0 ? .progressing(progress: progress) : .finished
+                self.publish(newState)
             }
             .store(in: &cancellables)
     }
@@ -114,7 +115,7 @@ extension CaesarWebLoader: WKNavigationDelegate {
 
     /// Обобщенный метод обработки ошибок навигации
     private func handleNavigationError(_ error: Error) {
-        state = .failure(reason: error.localizedDescription)
+        publish(.failure(reason: error.localizedDescription))
     }
 }
 
@@ -126,4 +127,19 @@ extension CaesarWebLoader {
         guard let url = URL(string: urlString) else { return nil }
         self.init(resourceURL: url)
     }
+
+    func publish(_ newState: CaesarWebStatus) {
+        updateState(newState)
+    }
 }
+
+// MARK: - Private helpers
+
+private extension CaesarWebLoader {
+    func updateState(_ newState: CaesarWebStatus) {
+        DispatchQueue.main.async {
+            self.state = newState
+        }
+    }
+}
+
